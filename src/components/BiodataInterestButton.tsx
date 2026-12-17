@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { useToast } from '@/components/ToastProvider';
 import { Heart, Check, HeartHandshake } from 'lucide-react';
 
 interface BiodataInterestButtonProps {
@@ -18,6 +19,7 @@ export default function BiodataInterestButton({
   initialStatus,
 }: BiodataInterestButtonProps) {
   const supabase = createClient();
+  const toast = useToast();
   const [status, setStatus] = useState(initialStatus);
   const [sending, setSending] = useState(false);
 
@@ -31,6 +33,9 @@ export default function BiodataInterestButton({
 
     if (!error) {
       setStatus('pending');
+      toast.success(`Interest request sent to ${targetName.split(' ')[0]}!`);
+    } else {
+      toast.error(error.message || 'Could not send interest request.');
     }
     setSending(false);
   };

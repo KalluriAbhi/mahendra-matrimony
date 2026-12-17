@@ -5,9 +5,9 @@ import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import BrandLogo from '@/components/BrandLogo';
+import { useToast } from '@/components/ToastProvider';
 import {
   LogOut,
-  User,
   ShieldCheck,
   ChevronDown,
   Heart,
@@ -29,6 +29,7 @@ export default function Navbar({
   const router = useRouter();
   const pathname = usePathname();
   const supabase = createClient();
+  const toast = useToast();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -57,7 +58,12 @@ export default function Navbar({
 
   const handleSignOut = async () => {
     setMenuOpen(false);
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error(error.message || 'Could not sign out. Please try again.');
+      return;
+    }
+    toast.info('Signed out successfully.');
     router.push('/login');
     router.refresh();
   };

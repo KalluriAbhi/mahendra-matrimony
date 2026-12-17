@@ -5,11 +5,13 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import Navbar from '@/components/Navbar';
 import PhotoUploader from '@/components/PhotoUploader';
+import { useToast } from '@/components/ToastProvider';
 import { Loader2, Save, CheckCircle2, Lock } from 'lucide-react';
 
 export default function MyProfilePage() {
   const supabase = createClient();
   const router = useRouter();
+  const toast = useToast();
 
   const [userId, setUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -157,9 +159,12 @@ export default function MyProfilePage() {
       if (cErr) throw cErr;
 
       setSavedMsg(true);
+      toast.success('Profile updated successfully!');
       setTimeout(() => setSavedMsg(false), 3000);
     } catch (err: any) {
-      setError(err.message || 'Failed to update profile.');
+      const errMsg = err.message || 'Failed to update profile.';
+      setError(errMsg);
+      toast.error(errMsg);
     } finally {
       setSaving(false);
     }

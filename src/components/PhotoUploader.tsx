@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import imageCompression from 'browser-image-compression';
 import { createClient } from '@/lib/supabase/client';
+import { useToast } from '@/components/ToastProvider';
 import { Upload, X, Loader2, CheckCircle2 } from 'lucide-react';
 
 interface PhotoUploaderProps {
@@ -17,6 +18,7 @@ export default function PhotoUploader({
   existingUrl,
 }: PhotoUploaderProps) {
   const supabase = createClient();
+  const toast = useToast();
   const [preview, setPreview] = useState<string | null>(existingUrl || null);
   const [uploading, setUploading] = useState(false);
   const [statusText, setStatusText] = useState('');
@@ -58,21 +60,30 @@ export default function PhotoUploader({
       setPreview(data.publicUrl);
       onUploadComplete(data.publicUrl);
       setStatusText('Uploaded');
+      toast.success('Profile photo uploaded and compressed!');
     } catch (err: any) {
-      setError(err.message || 'Photo upload failed.');
+      const errMsg = err.message || 'Photo upload failed.';
+      setError(errMsg);
+      toast.error(errMsg);
     } finally {
       setUploading(false);
     }
   };
 
+  const handleRemove = () => {
+    setPreview(null);
+    onUploadComplete('');
+    toast.info('Photo removed. Click Save Profile to apply.');
+  };
+
   return (
     <div className="w-full">
-      <label className="block text-sm font-medium text-gray-700 mb-2">
+      <label className="block text-xs font-bold uppercase tracking-wider text-[#4F3D3B] mb-2">
         Profile Photo (Auto-compressed to ~150 KB)
       </label>
 
       {preview ? (
-        <div className="relative w-40 h-48 mx-auto rounded-xl overflow-hidden border-2 border-rose-500">
+        <div className="relative w-40 h-48 mx-auto rounded-xl overflow-hidden border-2 border-[#8B1E2B] shadow-xs">
           <img
             src={preview}
             alt="Profile preview"
@@ -80,32 +91,32 @@ export default function PhotoUploader({
           />
           <button
             type="button"
-            onClick={() => {
-              setPreview(null);
-              onUploadComplete('');
-            }}
-            className="absolute top-2 right-2 bg-black/70 text-white p-1 rounded-full"
+            onClick={handleRemove}
+            aria-label="Remove photo"
+            className="absolute top-2 right-2 bg-[#241315]/80 hover:bg-[#8B1E2B] text-white p-1 rounded-full transition"
           >
             <X className="w-4 h-4" />
           </button>
-          <div className="absolute bottom-0 inset-x-0 bg-emerald-600 text-white text-xs py-1 flex items-center justify-center gap-1">
+          <div className="absolute bottom-0 inset-x-0 bg-[#196B42] text-white text-xs py-1 flex items-center justify-center gap-1 font-semibold">
             <CheckCircle2 className="w-3.5 h-3.5" /> Ready
           </div>
         </div>
       ) : (
-        <label className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer bg-gray-50 hover:border-rose-400">
+        <label className="flex flex-col items-center justify-center w-full h-40 border-2 border-dashed border-[#DFD3BE] rounded-xl cursor-pointer bg-[#FFFDF9] hover:border-[#8B1E2B] transition">
           {uploading ? (
             <div className="flex flex-col items-center">
-              <Loader2 className="w-7 h-7 text-rose-600 animate-spin mb-2" />
-              <span className="text-sm text-gray-700">{statusText}</span>
+              <Loader2 className="w-7 h-7 text-[#8B1E2B] animate-spin mb-2" />
+              <span className="text-sm font-medium text-[#3A2326]">
+                {statusText}
+              </span>
             </div>
           ) : (
             <div className="flex flex-col items-center text-center px-4">
-              <Upload className="w-7 h-7 text-rose-500 mb-2" />
-              <span className="text-sm font-medium text-gray-700">
+              <Upload className="w-7 h-7 text-[#8B1E2B] mb-2" />
+              <span className="text-sm font-semibold text-[#1E1412]">
                 Click to choose a photo
               </span>
-              <span className="text-xs text-gray-500 mt-1">
+              <span className="text-xs text-[#6E5956] mt-1">
                 JPG, PNG, or WebP
               </span>
             </div>
@@ -120,7 +131,9 @@ export default function PhotoUploader({
         </label>
       )}
 
-      {error && <p className="text-xs text-red-600 mt-2">{error}</p>}
+      {error && (
+        <p className="text-xs font-medium text-red-700 mt-2">{error}</p>
+      )}
     </div>
   );
 }

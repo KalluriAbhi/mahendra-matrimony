@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { useToast } from '@/components/ToastProvider';
 import PhotoUploader from './PhotoUploader';
 import { ChevronLeft, ChevronRight, Loader2, ShieldCheck } from 'lucide-react';
 
@@ -17,6 +18,7 @@ export default function RegistrationWizard({
 }: RegistrationWizardProps) {
   const router = useRouter();
   const supabase = createClient();
+  const toast = useToast();
 
   const [step, setStep] = useState(1);
   const [submitting, setSubmitting] = useState(false);
@@ -58,21 +60,25 @@ export default function RegistrationWizard({
     }));
   };
 
- const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setError(null);
 
     if (!form.full_name.trim()) {
+      const msg = 'Please enter the Full Name.';
       setStep(1);
-      setError('Please enter the Full Name.');
+      setError(msg);
+      toast.error(msg);
       setSubmitting(false);
       return;
     }
 
     if (!form.dob) {
+      const msg = 'Please select a Date of Birth.';
       setStep(1);
-      setError('Please select a Date of Birth.');
+      setError(msg);
+      toast.error(msg);
       setSubmitting(false);
       return;
     }
@@ -116,33 +122,44 @@ export default function RegistrationWizard({
 
       if (contactError) throw contactError;
 
+      toast.success('Profile submitted! Awaiting admin verification.');
       router.push('/matches');
       router.refresh();
     } catch (err: any) {
-      setError(err.message || 'Failed to save profile.');
+      const errMsg = err.message || 'Failed to save profile.';
+      setError(errMsg);
+      toast.error(errMsg);
     } finally {
       setSubmitting(false);
     }
   };
 
+  const inputClass =
+    'w-full rounded-xl bg-[#FAF7F2] border border-[#E3D8C3] px-3.5 py-2.5 text-sm text-[#1E1412] focus:outline-none focus:border-[#8B1E2B] transition';
+
+  const labelClass =
+    'block text-xs font-bold uppercase tracking-wider text-[#4F3D3B] mb-1.5';
+
   return (
-    <div className="max-w-xl mx-auto bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
+    <div className="max-w-xl mx-auto bg-[#FFFDF9] rounded-3xl shadow-[0_14px_35px_-16px_rgba(36,19,21,0.14)] border border-[#E5D8C0] p-6 sm:p-8">
       <div className="mb-6">
-        <div className="flex justify-between text-xs font-medium text-gray-500 mb-2">
+        <div className="flex justify-between text-xs font-medium text-[#735D5A] mb-2">
           {['1. Basic', '2. Community', '3. Family', '4. Photo & Contact'].map(
             (label, i) => (
               <span
                 key={label}
-                className={step >= i + 1 ? 'text-rose-600 font-semibold' : ''}
+                className={
+                  step >= i + 1 ? 'text-[#8B1E2B] font-bold' : ''
+                }
               >
                 {label}
               </span>
             )
           )}
         </div>
-        <div className="w-full bg-gray-200 h-2 rounded-full overflow-hidden">
+        <div className="w-full bg-[#EFE6D6] h-2 rounded-full overflow-hidden">
           <div
-            className="bg-rose-600 h-full transition-all"
+            className="bg-gradient-to-r from-[#8B1E2B] to-[#9A6B26] h-full transition-all duration-300"
             style={{ width: `${(step / 4) * 100}%` }}
           />
         </div>
@@ -151,16 +168,16 @@ export default function RegistrationWizard({
       <form onSubmit={handleSubmit} className="space-y-4">
         {step === 1 && (
           <>
-            <h2 className="text-lg font-bold text-gray-900">Basic Details</h2>
+            <h2 className="font-editorial text-2xl font-bold text-[#1E1412]">
+              Basic Details
+            </h2>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Profile Created By
-              </label>
+              <label className={labelClass}>Profile Created By</label>
               <select
                 name="managed_by"
                 value={form.managed_by}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className={inputClass}
               >
                 <option value="self">Self</option>
                 <option value="parent">Parents</option>
@@ -169,69 +186,59 @@ export default function RegistrationWizard({
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Full Name *
-              </label>
+              <label className={labelClass}>Full Name *</label>
               <input
                 type="text"
                 name="full_name"
                 required
                 value={form.full_name}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className={inputClass}
               />
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Gender *
-                </label>
+                <label className={labelClass}>Gender *</label>
                 <select
                   name="gender"
                   value={form.gender}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 >
                   <option value="male">Groom (Male)</option>
                   <option value="female">Bride (Female)</option>
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Date of Birth *
-                </label>
+                <label className={labelClass}>Date of Birth *</label>
                 <input
                   type="date"
                   name="dob"
                   required
                   value={form.dob}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Height (cm)
-                </label>
+                <label className={labelClass}>Height (cm)</label>
                 <input
                   type="number"
                   name="height_cm"
                   value={form.height_cm}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Marital Status
-                </label>
+                <label className={labelClass}>Marital Status</label>
                 <select
                   name="marital_status"
                   value={form.marital_status}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 >
                   <option value="never_married">Never Married</option>
                   <option value="divorced">Divorced</option>
@@ -244,71 +251,61 @@ export default function RegistrationWizard({
 
         {step === 2 && (
           <>
-            <h2 className="text-lg font-bold text-gray-900">
+            <h2 className="font-editorial text-2xl font-bold text-[#1E1412]">
               Community & Horoscope
             </h2>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Sub-Caste
-                </label>
+                <label className={labelClass}>Sub-Caste</label>
                 <input
                   type="text"
                   name="sub_caste"
                   value={form.sub_caste}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Gotra / Gothram *
-                </label>
+                <label className={labelClass}>Gotra / Gothram *</label>
                 <input
                   type="text"
                   name="gotra"
                   required
                   value={form.gotra}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Rashi
-                </label>
+                <label className={labelClass}>Rashi</label>
                 <input
                   type="text"
                   name="rashi"
                   value={form.rashi}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Nakshatra
-                </label>
+                <label className={labelClass}>Nakshatra</label>
                 <input
                   type="text"
                   name="nakshatra"
                   value={form.nakshatra}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Manglik / Kuja Dosha
-              </label>
+              <label className={labelClass}>Manglik / Kuja Dosha</label>
               <select
                 name="manglik_status"
                 value={form.manglik_status}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className={inputClass}
               >
                 <option value="no">No</option>
                 <option value="yes">Yes</option>
@@ -321,100 +318,86 @@ export default function RegistrationWizard({
 
         {step === 3 && (
           <>
-            <h2 className="text-lg font-bold text-gray-900">
+            <h2 className="font-editorial text-2xl font-bold text-[#1E1412]">
               Education, Career & Family
             </h2>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Education *
-                </label>
+                <label className={labelClass}>Education *</label>
                 <input
                   type="text"
                   name="education"
                   required
                   value={form.education}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Profession *
-                </label>
+                <label className={labelClass}>Profession *</label>
                 <input
                   type="text"
                   name="profession"
                   required
                   value={form.profession}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Work City *
-                </label>
+                <label className={labelClass}>Work City *</label>
                 <input
                   type="text"
                   name="work_location"
                   required
                   value={form.work_location}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Native Place
-                </label>
+                <label className={labelClass}>Native Place</label>
                 <input
                   type="text"
                   name="native_place"
                   value={form.native_place}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Father&apos;s Occupation
-                </label>
+                <label className={labelClass}>Father&apos;s Occupation</label>
                 <input
                   type="text"
                   name="father_occupation"
                   value={form.father_occupation}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Mother&apos;s Occupation
-                </label>
+                <label className={labelClass}>Mother&apos;s Occupation</label>
                 <input
                   type="text"
                   name="mother_occupation"
                   value={form.mother_occupation}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Siblings
-              </label>
+              <label className={labelClass}>Siblings</label>
               <input
                 type="text"
                 name="siblings_info"
                 value={form.siblings_info}
                 onChange={handleChange}
-                className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                className={inputClass}
               />
             </div>
           </>
@@ -422,7 +405,7 @@ export default function RegistrationWizard({
 
         {step === 4 && (
           <>
-            <h2 className="text-lg font-bold text-gray-900">
+            <h2 className="font-editorial text-2xl font-bold text-[#1E1412]">
               Photo & Contact Privacy
             </h2>
             <PhotoUploader
@@ -432,13 +415,13 @@ export default function RegistrationWizard({
                 setForm((prev) => ({ ...prev, avatar_url: url }))
               }
             />
-            <label className="flex items-start gap-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-gray-700">
+            <label className="flex items-start gap-2.5 p-3.5 rounded-xl bg-[#FAF3E3] border border-[#E5D2AA] text-xs text-[#3A2326] cursor-pointer">
               <input
                 type="checkbox"
                 name="blur_photos_by_default"
                 checked={form.blur_photos_by_default}
                 onChange={handleChange}
-                className="mt-0.5"
+                className="mt-0.5 accent-[#8B1E2B]"
               />
               <span>
                 <strong>Blur photo until interest is accepted</strong> (recommended)
@@ -446,33 +429,29 @@ export default function RegistrationWizard({
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Phone Number *
-                </label>
+                <label className={labelClass}>Phone Number *</label>
                 <input
                   type="tel"
                   name="phone_number"
                   required
                   value={form.phone_number}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  WhatsApp Number
-                </label>
+                <label className={labelClass}>WhatsApp Number</label>
                 <input
                   type="tel"
                   name="whatsapp_number"
                   value={form.whatsapp_number}
                   onChange={handleChange}
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
+                  className={inputClass}
                 />
               </div>
             </div>
-            <div className="flex items-center gap-2 text-xs text-gray-500">
-              <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+            <div className="flex items-center gap-2 text-xs text-[#6E5956]">
+              <ShieldCheck className="w-4 h-4 text-[#196B42] shrink-0" />
               <span>
                 Contact numbers stay hidden until an interest request is accepted.
               </span>
@@ -481,17 +460,17 @@ export default function RegistrationWizard({
         )}
 
         {error && (
-          <p className="text-xs text-red-600 bg-red-50 p-2.5 rounded-lg">
+          <p className="text-xs font-medium text-red-700 bg-red-50 border border-red-200 p-3 rounded-xl">
             {error}
           </p>
         )}
 
-        <div className="flex justify-between pt-4 border-t border-gray-100">
+        <div className="flex justify-between pt-4 border-t border-[#EFE6D6]">
           {step > 1 ? (
             <button
               type="button"
               onClick={() => setStep((s) => s - 1)}
-              className="flex items-center gap-1 px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg"
+              className="flex items-center gap-1 px-4 py-2 text-sm font-semibold text-[#4F3D3B] bg-[#FAF5EB] border border-[#E3D8C3] hover:border-[#8B1E2B] rounded-full transition"
             >
               <ChevronLeft className="w-4 h-4" /> Back
             </button>
@@ -503,7 +482,7 @@ export default function RegistrationWizard({
             <button
               type="button"
               onClick={() => setStep((s) => s + 1)}
-              className="flex items-center gap-1 px-5 py-2 text-sm font-semibold text-white bg-rose-600 rounded-lg"
+              className="flex items-center gap-1 px-5 py-2 text-sm font-semibold text-white bg-[#8B1E2B] hover:bg-[#701621] rounded-full transition"
             >
               Next <ChevronRight className="w-4 h-4" />
             </button>
@@ -511,7 +490,7 @@ export default function RegistrationWizard({
             <button
               type="submit"
               disabled={submitting}
-              className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-emerald-600 rounded-lg disabled:opacity-60"
+              className="flex items-center gap-2 px-5 py-2 text-sm font-semibold text-white bg-[#196B42] hover:bg-[#145534] rounded-full transition disabled:opacity-60"
             >
               {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
               {submitting ? 'Saving...' : 'Submit Profile'}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import BrandLogo from '@/components/BrandLogo';
+import { useToast } from '@/components/ToastProvider';
 import {
   ArrowLeft,
   Eye,
@@ -17,6 +18,7 @@ import {
 export default function LoginPage() {
   const supabase = createClient();
   const router = useRouter();
+  const toast = useToast();
 
   const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [email, setEmail] = useState('');
@@ -49,6 +51,9 @@ export default function LoginPage() {
             .eq('id', data.user.id)
             .maybeSingle();
 
+          toast.success(
+            profile ? 'Welcome back!' : 'Signed in — please complete your biodata.'
+          );
           router.push(profile ? '/matches' : '/register');
           router.refresh();
         }
@@ -61,17 +66,21 @@ export default function LoginPage() {
         if (signUpErr) throw signUpErr;
 
         if (data.session) {
+          toast.success('Account created! Let’s set up your family biodata.');
           router.push('/register');
           router.refresh();
         } else {
-          setNotice(
-            'Account created. Please check your email to confirm, or sign in once confirmed.'
-          );
+          const msg =
+            'Account created. Please check your email to confirm, or sign in once confirmed.';
+          setNotice(msg);
+          toast.info('Account created! Check your email to confirm.');
           setMode('login');
         }
       }
     } catch (err: any) {
-      setError(err.message || 'Authentication failed. Please try again.');
+      const errMsg = err.message || 'Authentication failed. Please try again.';
+      setError(errMsg);
+      toast.error(errMsg);
     } finally {
       setLoading(false);
     }
