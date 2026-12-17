@@ -1,5 +1,8 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { Cormorant_Garamond, Plus_Jakarta_Sans } from 'next/font/google';
+import RouteLoader from '@/components/RouteLoader';
+import { ToastProvider } from '@/components/ToastProvider';
 import './globals.css';
 
 const cormorant = Cormorant_Garamond({
@@ -28,7 +31,12 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${cormorant.variable} ${jakarta.variable}`}>
       <body className="font-sans bg-[#FAF7F2] text-[#1E1412] antialiased selection:bg-[#8B1E2B]/15 selection:text-[#8B1E2B]">
-        {children}
+        <ToastProvider>
+          <Suspense fallback={null}>
+            <RouteLoader />
+          </Suspense>
+          {children}
+        </ToastProvider>
       </body>
     </html>
   );
