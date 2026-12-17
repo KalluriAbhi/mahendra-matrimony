@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import Navbar from '@/components/Navbar';
+import { useToast } from '@/components/ToastProvider';
 import {
   CheckCircle2,
   XCircle,
@@ -33,6 +34,7 @@ interface AdminProfileRow {
 export default function AdminDashboardPage() {
   const supabase = createClient();
   const router = useRouter();
+  const toast = useToast();
 
   const [adminUser, setAdminUser] = useState<{
     full_name: string;
@@ -68,16 +70,20 @@ export default function AdminDashboardPage() {
 
     setAdminUser(me);
 
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('profiles')
       .select(
         'id, profile_code, full_name, gender, gotra, profession, work_location, status, is_verified, created_at'
       )
       .order('created_at', { ascending: false });
 
+    if (error) {
+      toast.error(error.message || 'Failed to load profiles.');
+    }
+
     setProfiles((data || []) as AdminProfileRow[]);
     setLoading(false);
-  }, [router, supabase]);
+  }, [router, supabase, toast]);
 
   useEffect(() => {
     loadAdminData();
@@ -85,6 +91,8 @@ export default function AdminDashboardPage() {
 
   const handleStatusChange = async (
     id: string,
+    fullName: string,
+    profileCode: string,
     newStatus: 'active' | 'rejected'
   ) => {
     setActionId(id);
@@ -99,6 +107,13 @@ export default function AdminDashboardPage() {
 
     if (!error) {
       await loadAdminData();
+      if (newStatus === 'active') {
+        toast.success(`${fullName} (${profileCode}) approved and verified!`);
+      } else {
+        toast.info(`${fullName} (${profileCode}) marked as rejected.`);
+      }
+    } else {
+      toast.error(error.message || 'Could not update profile status.');
     }
     setActionId(null);
   };
@@ -339,14 +354,30 @@ export default function AdminDashboardPage() {
                     <td className="py-4 px-5 whitespace-nowrap text-right">
                       <div className="inline-flex items-center gap-2">
                         <button
-                          onClick={() => handleStatusChange(p.id, 'active')}
+                          type="button"
+                          onClick={() =>
+                            handleStatusChange(
+                              p.id,
+                              p.full_name,
+                              p.profile_code,
+                              'active'
+                            )
+                          }
                           disabled={actionId === p.id || p.status === 'active'}
                           className="px-3.5 py-1.5 bg-[#196B42] hover:bg-[#145534] text-white text-xs font-semibold rounded-full inline-flex items-center gap-1 transition disabled:opacity-40"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" /> Approve
                         </button>
                         <button
-                          onClick={() => handleStatusChange(p.id, 'rejected')}
+                          type="button"
+                          onClick={() =>
+                            handleStatusChange(
+                              p.id,
+                              p.full_name,
+                              p.profile_code,
+                              'rejected'
+                            )
+                          }
                           disabled={
                             actionId === p.id || p.status === 'rejected'
                           }
